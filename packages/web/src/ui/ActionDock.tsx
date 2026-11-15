@@ -138,11 +138,15 @@ function resultHeadline(snap: RunnerSnapshot, myIndex: number, runner: TableRunn
     const names = r.stallers.map((j) => (j === myIndex ? "you" : runner.seatName(h.players[j]!.seat))).join(", ");
     return `Hand aborted${names ? `: ${names} missed a deadline and forfeited` : ""}.`;
   }
+  // Payouts include a player's own chips coming back, so judge by the net result.
+  const net = (j: number) => (r.payouts.get(j) ?? 0n) - (h.players[j]?.contributed ?? 0n);
   const mine = r.payouts.get(myIndex) ?? 0n;
   const name = r.hands.get(myIndex);
-  if (mine > 0n) return `You won ${formatChips(mine)}${name ? ` with ${name}` : ""}.`;
-  const winners = [...r.payouts].filter(([, x]) => x > 0n).map(([j, x]) => `${runner.seatName(h.players[j]!.seat)} won ${formatChips(x)}${r.hands.get(j) ? ` with ${r.hands.get(j)}` : ""}`);
-  return winners.length ? `${winners.join("; ")}.` : "Hand over.";
+  if (myIndex >= 0 && net(myIndex) > 0n) return `You won ${formatChips(net(myIndex))}${name ? ` with ${name}` : ""}.`;
+  const winners = [...r.payouts.keys()].filter((j) => net(j) > 0n).map((j) => `${runner.seatName(h.players[j]!.seat)} won ${formatChips(net(j))}${r.hands.get(j) ? ` with ${r.hands.get(j)}` : ""}`);
+  if (winners.length) return `${winners.join("; ")}.`;
+  if (myIndex >= 0 && mine > 0n && net(myIndex) === 0n) return `Split pot${name ? `: both hands are ${name}` : ""}. You get your ${formatChips(mine)} back.`;
+  return [...r.payouts.values()].some((x) => x > 0n) ? "Split pot: everyone gets their chips back." : "Hand over.";
 }
 
 function describe(a: OwedAction): string {

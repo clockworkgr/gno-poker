@@ -56,7 +56,15 @@ describe("diffTable", () => {
     const next = table({ hand: { ...base, phase: "challenge", board: [12, 25, 38, 51, 0], result: { aborted: false, convicted: [], stallers: [], payouts: { "1": "5000" }, hands: { "1": "pair" } } } });
     const texts = diffTable(prev, next, name).map((d) => d.text);
     expect(texts).toContain("Board Ac Ad Ah As 2c");
-    expect(texts).toContain("Seat 2 wins 0.005 GNOT with pair");
+    expect(texts).toContain("Seat 2 wins 0.003 GNOT with pair");
+  });
+  it("logs a split pot as a split, not as wins", () => {
+    const prev = table({ hand: { ...base, phase: "reveal" } });
+    const next = table({ hand: { ...base, phase: "challenge", board: [12, 25, 38, 51, 0], result: { aborted: false, convicted: [], stallers: [], payouts: { "0": "1000", "1": "2000" }, hands: { "0": "two pair", "1": "two pair" } } } });
+    const texts = diffTable(prev, next, name).map((d) => d.text);
+    expect(texts.some((t) => /split(s)? the pot with two pair and gets? 0\.001 GNOT back/.test(t))).toBe(true);
+    expect(texts).toContain("Seat 2 splits the pot with two pair and gets 0.002 GNOT back");
+    expect(texts.some((t) => t.includes("wins"))).toBe(false);
   });
 });
 

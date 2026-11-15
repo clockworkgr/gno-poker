@@ -43,10 +43,14 @@ test("create, join, play hands, reload mid-hand, leave", async ({ page }) => {
   await allShots(page, "table-showdown");
 
   // Hand 3: reload as soon as our hole cards are open, then finish the hand
-  await startHand(page);
   const mine = page.getByTestId("my-cards").locator("[data-card]");
-  await expect(mine).toHaveCount(2, { timeout: 120_000 });
-  const before = await mine.evaluateAll((els) => els.map((e) => e.getAttribute("data-card")));
+  const readMine = () => mine.evaluateAll((els) => els.map((e) => e.getAttribute("data-card")));
+  const hand2 = (await readMine()).join(",");
+  await startHand(page);
+  // Wait for hand 3's own hole cards: the ones still on show from hand 2 must not be read as ours.
+  await expect(page.getByTestId("log")).toContainText("Hand #3 started", { timeout: 120_000 });
+  await expect.poll(async () => { const c = await readMine(); return c.length === 2 && c.join(",") !== hand2; }, { timeout: 120_000 }).toBe(true);
+  const before = await readMine();
   await allShots(page, "table-inhand");
   await page.reload();
   await expect(mine).toHaveCount(2, { timeout: 60_000 });

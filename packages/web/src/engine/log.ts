@@ -139,7 +139,11 @@ function diffHand(a: HandState, b: HandState, t: TableState, name: SeatNamer, ad
         if (amt <= 0n) continue;
         const p = b.players[j];
         const what = r.hands.get(j);
-        add("result", says(p ? name(p.seat) : "?", "wins", ` ${formatChips(amt)}${what ? ` with ${what}` : ""}`));
+        const who = p ? name(p.seat) : "?";
+        const net = amt - (p?.contributed ?? 0n);
+        if (net > 0n) add("result", says(who, "wins", ` ${formatChips(net)}${what ? ` with ${what}` : ""}`));
+        else if (net === 0n) add("result", says(who, "splits", ` the pot${what ? ` with ${what}` : ""} and ${who === "You" ? "get" : "gets"} ${formatChips(amt)} back`));
+        else add("result", says(who, "gets", ` ${formatChips(amt)} back (uncalled bet)`));
       }
     }
   }

@@ -42,7 +42,7 @@ export function Felt({ snap, runner, status }: { snap: RunnerSnapshot; runner: T
   const pots = h && h.phase !== "done" ? computePots(h) : [];
   const live = !!h && h.phase !== "done";
   const winners = new Set<number>();
-  if (h?.result && !h.result.aborted && !h.result.convicted.length) for (const [j, v] of h.result.payouts) if (v > 0n) winners.add(j);
+  if (h?.result && !h.result.aborted && !h.result.convicted.length) for (const [j, v] of h.result.payouts) if (v > (h.players[j]?.contributed ?? 0n)) winners.add(j);
 
   return (
     <div className={`felt-wrap seats-${m}${status?.mine && status.betting && live ? " felt-your-turn" : ""}${h?.phase === "done" ? " felt-settled" : ""}`}>
@@ -158,7 +158,13 @@ function SeatState({ seat, p, h, j }: { seat: NonNullable<TableState["seats"][nu
     if (r.convicted.includes(j)) out.push({ text: "Convicted", cls: "st-bad" });
     if (r.stallers.includes(j)) out.push({ text: "Timed out", cls: "st-bad" });
     const won = r.payouts.get(j);
-    if (won && won > 0n) out.push({ text: `${r.aborted || r.convicted.length ? "Refund" : "Wins"} +${formatChips(won)}`, cls: "st-win" });
+    if (won && won > 0n) {
+      const net = won - (p?.contributed ?? 0n);
+      if (r.aborted || r.convicted.length) out.push({ text: `Refund +${formatChips(won)}`, cls: "st-win" });
+      else if (net > 0n) out.push({ text: `Wins +${formatChips(net)}`, cls: "st-win" });
+      else if (net === 0n) out.push({ text: "Split pot", cls: "st-wait" });
+      else out.push({ text: `Returned ${formatChips(won)}`, cls: "st-wait" });
+    }
     const name = r.hands.get(j);
     if (name && !p?.folded) out.push({ text: name, cls: "st-hand" });
   }
